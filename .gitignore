@@ -1,0 +1,18 @@
+# Binaries
+passgenv01
+*.exe
+
+# Go
+backend/passgenv01
+
+# Docker volumes
+.docker/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp

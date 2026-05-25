@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PassGenV01 - Password Generator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        @font-face {
+            font-family: 'JetBrainsMono';
+            src: url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .app-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .app-header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -1px;
+        }
+
+        .app-header p {
+            color: rgba(255,255,255,0.6);
+            margin-top: 8px;
+            font-size: 1rem;
+        }
+
+        .version-badge {
+            display: inline-block;
+            background: rgba(255,215,0,0.15);
+            color: #FFD700;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-top: 10px;
+            border: 1px solid rgba(255,215,0,0.3);
+        }
+
+        .generator-card {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 560px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.3);
+        }
+
+        .password-display {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 14px;
+            padding: 20px 60px 20px 20px;
+            position: relative;
+            min-height: 68px;
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .password-display:hover {
+            border-color: #4A90D9;
+        }
+
+        .password-display.copied {
+            border-color: #2ecc71;
+        }
+
+        .password-text {
+            font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+            font-size: 1.5rem;
+            font-weight: 700;
+            word-break: break-all;
+            line-height: 1.4;
+            letter-spacing: 1px;
+        }
+
+        .password-text .char-number { color: #4A90D9; }
+        .password-text .char-symbol { color: #00BFA5; }
+        .password-text .char-upper { color: #6C5CE7; }
+        .password-text .char-lower { color: #2d3436; }
+
+        .copy-btn {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #FFD700;
+            color: #1a1a2e;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 18px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .copy-btn:hover {
+            background: #FFC107;
+            transform: translateY(-50%) scale(1.05);
+        }
+
+        .copy-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .password-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .password-label {
+            color: #868e96;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .strength-badge {
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .strength-Weak { background: #ffe0e0; color: #e74c3c; }
+        .strength-Fair { background: #ffeaa7; color: #f39c12; }
+        .strength-Good { background: #dfe6e9; color: #0984e3; }
+        .strength-Strong { background: #d4edda; color: #27ae60; }
+
+        .strength-bar-container {
+            width: 100%;
+            height: 6px;
+            background: #e9ecef;
+            border-radius: 3px;
+            margin-bottom: 28px;
+            overflow: hidden;
+        }
+
+        .strength-bar {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease, background 0.5s ease;
+        }
+
+        .strength-bar.Weak { background: #e74c3c; }
+        .strength-bar.Fair { background: #f39c12; }
+        .strength-bar.Good { background: #0984e3; }
+        .strength-bar.Strong { background: #27ae60; }
+
+        .control-section {
+            margin-bottom: 20px;
+        }
+
+        .length-control {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .length-label {
+            font-size: 0.9rem;
+            color: #495057;
+            font-weight: 600;
+        }
+
+        .length-value {
+            background: #4A90D9;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.1rem;
+        }
+
+        .slider-container {
+            width: 100%;
+            position: relative;
+            margin-bottom: 24px;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: linear-gradient(to right, #4A90D9 0%, #4A90D9 var(--progress), #e9ecef var(--progress), #e9ecef 100%);
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #4A90D9;
+            border: 4px solid white;
+            box-shadow: 0 2px 8px rgba(74,144,217,0.4);
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #4A90D9;
+            border: 4px solid white;
+            box-shadow: 0 2px 8px rgba(74,144,217,0.4);
+            cursor: pointer;
+        }
+
+        .toggles {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #f1f3f5;
+        }
+
+        .toggle-row:last-child {
+            border-bottom: none;
+        }
+
+        .toggle-label {
+            font-size: 0.9rem;
+            color: #495057;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toggle-label .icon {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .toggle-label .icon.numbers { background: rgba(74,144,217,0.12); color: #4A90D9; }
+        .toggle-label .icon.symbols { background: rgba(0,191,165,0.12); color: #00BFA5; }
+        .toggle-label .icon.upper { background: rgba(108,92,231,0.12); color: #6C5CE7; }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 28px;
+            cursor: pointer;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: #ced4da;
+            border-radius: 28px;
+            transition: 0.3s;
+        }
+
+        .toggle-slider:before {
+            content: "";
+            position: absolute;
+            height: 22px;
+            width: 22px;
+            left: 3px;
+            bottom: 3px;
+            background: white;
+            border-radius: 50%;
+            transition: 0.3s;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+        }
+
+        .toggle-switch input:checked + .toggle-slider {
+            background: #4A90D9;
+        }
+
+        .toggle-switch input:checked + .toggle-slider:before {
+            transform: translateX(22px);
+        }
+
+        .refresh-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #1a1a2e, #302b63);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 24px;
+            transition: all 0.3s;
+            letter-spacing: 0.5px;
+        }
+
+        .refresh-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(26,26,46,0.4);
+        }
+
+        .refresh-btn:active {
+            transform: translateY(0);
+        }
+
+        .refresh-btn svg {
+            transition: transform 0.5s;
+        }
+
+        .refresh-btn:hover svg {
+            transform: rotate(180deg);
+        }
+
+        .hint-text {
+            text-align: center;
+            color: #adb5bd;
+            font-size: 0.8rem;
+            margin-top: 16px;
+        }
+
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            color: rgba(255,255,255,0.3);
+            font-size: 0.75rem;
+        }
+
+        .footer a {
+            color: rgba(255,215,0,0.5);
+            text-decoration: none;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #27ae60;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: transform 0.3s ease;
+            z-index: 1000;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Background animation */
+        .bg-orbs {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .bg-orbs .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.3;
+            animation: float 20s infinite;
+        }
+
+        .bg-orbs .orb:nth-child(1) {
+            width: 300px; height: 300px;
+            background: #6C5CE7;
+            top: 10%; left: 10%;
+            animation-delay: 0s;
+        }
+
+        .bg-orbs .orb:nth-child(2) {
+            width: 400px; height: 400px;
+            background: #4A90D9;
+            top: 50%; right: 10%;
+            animation-delay: -5s;
+        }
+
+        .bg-orbs .orb:nth-child(3) {
+            width: 250px; height: 250px;
+            background: #00BFA5;
+            bottom: 10%; left: 30%;
+            animation-delay: -10s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0); }
+            25% { transform: translateY(-30px) translateX(20px); }
+            50% { transform: translateY(20px) translateX(-10px); }
+            75% { transform: translateY(-10px) translateX(30px); }
+        }
+
+        @media (max-width: 600px) {
+            .generator-card { padding: 24px; }
+            .password-text { font-size: 1.2rem; }
+            .app-header h1 { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-orbs">
+        <div class="orb"></div>
+        <div class="orb"></div>
+        <div class="orb"></div>
+    </div>
+
+    <div class="app-header">
+        <h1>PassGenV01</h1>
+        <p>Guclu ve benzersiz sifreler olusturun</p>
+        <span class="version-badge">v01</span>
+    </div>
+
+    <div class="generator-card">
+        <div class="password-display" id="passwordDisplay">
+            <div class="password-text" id="passwordText"></div>
+            <button class="copy-btn" id="copyBtn" onclick="copyPassword()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                    <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                </svg>
+                Copy
+            </button>
+        </div>
+
+        <div class="password-meta">
+            <span class="password-label">Generated Password</span>
+            <span class="strength-badge" id="strengthBadge">Strong</span>
+        </div>
+
+        <div class="strength-bar-container">
+            <div class="strength-bar" id="strengthBar" style="width: 0%"></div>
+        </div>
+
+        <div class="control-section">
+            <div class="length-control">
+                <span class="length-label">Password Length</span>
+                <div class="length-value" id="lengthValue">12</div>
+            </div>
+            <div class="slider-container">
+                <input type="range" id="lengthSlider" min="4" max="128" value="12"
+                       style="--progress: calc((12 - 4) / (128 - 4) * 100%)"
+                       oninput="onSliderChange(this.value)">
+            </div>
+
+            <div class="toggles">
+                <div class="toggle-row">
+                    <div class="toggle-label">
+                        <span class="icon numbers">#</span>
+                        Numbers (0-9)
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="numbersToggle" checked onchange="generateAndDisplay()">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <div class="toggle-label">
+                        <span class="icon symbols">&#64;</span>
+                        Symbols (!#$%&@?*)
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="symbolsToggle" checked onchange="generateAndDisplay()">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <div class="toggle-label">
+                        <span class="icon upper">Aa</span>
+                        Mixed Case (Aa)
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="mixedCaseToggle" checked onchange="generateAndDisplay()">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <button class="refresh-btn" onclick="generateAndDisplay()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 4v6h-6"/>
+                <path d="M1 20v-6h6"/>
+                <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0019.49 15"/>
+            </svg>
+            Generate New Password
+        </button>
+
+        <p class="hint-text">Use the slider and toggles to customize your password</p>
+    </div>
+
+    <div class="footer">
+        PassGenV01 &mdash; Secure Password Generator
+    </div>
+
+    <div class="toast" id="toast">Copied to clipboard!</div>
+
+    <script>
+        let currentPassword = '';
+        const API_URL = '/api/generate';
+
+        function onSliderChange(val) {
+            document.getElementById('lengthValue').textContent = val;
+            const progress = ((val - 4) / (128 - 4)) * 100;
+            document.getElementById('lengthSlider').style.setProperty('--progress', progress + '%');
+            generateAndDisplay();
+        }
+
+        async function generateAndDisplay() {
+            const length = parseInt(document.getElementById('lengthSlider').value);
+            const numbers = document.getElementById('numbersToggle').checked;
+            const symbols = document.getElementById('symbolsToggle').checked;
+            const mixedCase = document.getElementById('mixedCaseToggle').checked;
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ length, numbers, symbols, mixedCase })
+                });
+
+                if (!response.ok) throw new Error('API error');
+
+                const data = await response.json();
+                currentPassword = data.password;
+                displayPassword(currentPassword, numbers, symbols, mixedCase);
+                updateStrength(data.strength, data.score);
+            } catch (e) {
+                // Fallback: generate locally
+                currentPassword = generateLocal(length, numbers, symbols, mixedCase);
+                const { strength, score } = calcStrengthLocal(currentPassword, numbers, symbols, mixedCase);
+                displayPassword(currentPassword, numbers, symbols, mixedCase);
+                updateStrength(strength, score);
+            }
+        }
+
+        function generateLocal(length, numbers, symbols, mixedCase) {
+            const lowers = 'abcdefghijklmnopqrstuvwxyz';
+            const uppers = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            const nums = '0123456789';
+            const syms = '!#$%&@?*';
+
+            let charset = lowers;
+            let required = [];
+
+            if (mixedCase) { charset += uppers; required.push(uppers); required.push(lowers); }
+            if (numbers) { charset += nums; required.push(nums); }
+            if (symbols) { charset += syms; required.push(syms); }
+
+            let result = [];
+            // Ensure at least one from each required set
+            let pos = 0;
+            for (let req of required) {
+                result.push(req[Math.floor(Math.random() * req.length)]);
+                pos++;
+            }
+            // Fill rest
+            for (let i = pos; i < length; i++) {
+                result.push(charset[Math.floor(Math.random() * charset.length)]);
+            }
+            // Shuffle
+            for (let i = result.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [result[i], result[j]] = [result[j], result[i]];
+            }
+            return result.join('');
+        }
+
+        function calcStrengthLocal(pw, numbers, symbols, mixedCase) {
+            let score = 0;
+            if (pw.length >= 8) score += 25;
+            if (pw.length >= 12) score += 15;
+            if (pw.length >= 16) score += 10;
+            if (pw.length >= 20) score += 10;
+
+            let types = 0;
+            if (/[a-z]/.test(pw)) types++;
+            if (mixedCase && /[A-Z]/.test(pw)) types++;
+            if (numbers && /[0-9]/.test(pw)) types++;
+            if (symbols && /[^a-zA-Z0-9]/.test(pw)) types++;
+            score += types * 10;
+            if (types >= 3 && pw.length >= 12) score += 10;
+
+            score = Math.min(100, score);
+            let strength = score >= 80 ? 'Strong' : score >= 60 ? 'Good' : score >= 40 ? 'Fair' : 'Weak';
+            return { strength, score };
+        }
+
+        function displayPassword(password, numbers, symbols, mixedCase) {
+            const el = document.getElementById('passwordText');
+            let html = '';
+            for (let ch of password) {
+                let cls = 'char-lower';
+                if (/[0-9]/.test(ch)) cls = 'char-number';
+                else if (/[^a-zA-Z0-9]/.test(ch)) cls = 'char-symbol';
+                else if (/[A-Z]/.test(ch)) cls = 'char-upper';
+                html += `<span class="${cls}">${ch}</span>`;
+            }
+            el.innerHTML = html;
+        }
+
+        function updateStrength(strength, score) {
+            const badge = document.getElementById('strengthBadge');
+            badge.textContent = strength;
+            badge.className = 'strength-badge strength-' + strength;
+
+            const bar = document.getElementById('strengthBar');
+            bar.style.width = score + '%';
+            bar.className = 'strength-bar ' + strength;
+        }
+
+        async function copyPassword() {
+            if (!currentPassword) return;
+            try {
+                await navigator.clipboard.writeText(currentPassword);
+                showToast('Copied to clipboard!');
+                const display = document.getElementById('passwordDisplay');
+                display.classList.add('copied');
+                setTimeout(() => display.classList.remove('copied'), 1000);
+            } catch (e) {
+                // Fallback
+                const ta = document.createElement('textarea');
+                ta.value = currentPassword;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('Copied to clipboard!');
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        // Init
+        window.addEventListener('DOMContentLoaded', () => {
+            generateAndDisplay();
+        });
+    </script>
+</body>
+</html>

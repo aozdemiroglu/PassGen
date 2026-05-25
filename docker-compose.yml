@@ -1,0 +1,7 @@
+services:
+  passgenv01:
+    build: .
+    container_name: passgenv01
+    ports:
+      - "5482:8080"
+    restart: unless-stopped
